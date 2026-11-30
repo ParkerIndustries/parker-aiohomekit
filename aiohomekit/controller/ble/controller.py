@@ -53,6 +53,7 @@ class BleController(AbstractController):
 
     @override
     async def start(self):
+        await super().start()
         logger.debug("Starting BLE controller with instance: %s", self._scanner)
         if not self._scanner:
             try:
@@ -76,6 +77,7 @@ class BleController(AbstractController):
 
     @override
     async def stop(self, *args):
+        await super().stop()
         if self._scanner:
             await self._scanner.stop()
             if hasattr(self._scanner, "register_detection_callback"):
@@ -86,13 +88,15 @@ class BleController(AbstractController):
     async def is_reachable(self, device_id: HKDeviceID, timeout_sec: float = 10) -> bool:
         """Check if a device is reachable on the network."""
         return bool(
-            (discovery := self._discoveries.get(device_id))
+            (discovery := self._discoveries.get(device_id.lower()))
             and self._scanner
             and discovery.device.address in self._scanner.discovered_devices_and_advertisement_data
         )
 
     @override
     async def find(self, device_id: HKDeviceID, timeout_sec: float = 10) -> BleDiscovery:
+        # Discoveries and futures are keyed by the lower-case id parsed from the advertisement
+        device_id = device_id.lower()
         if discovery := self._discoveries.get(device_id):
             logger.debug("Discovery for %s already found", device_id)
             return discovery
@@ -103,6 +107,7 @@ class BleController(AbstractController):
             timeout_sec,
         )
         future = asyncio.get_running_loop().create_future()
+        self._ble_futures.setdefault(device_id, []).append(future)
         try:
             async with asyncio_timeout(timeout_sec):
                 return await future
