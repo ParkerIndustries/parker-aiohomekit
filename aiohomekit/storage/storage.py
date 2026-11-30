@@ -1,6 +1,7 @@
 from asyncio.protocols import Protocol
 import logging
 import pathlib
+from typing import Any
 
 from lark.exceptions import UnexpectedToken
 
@@ -55,7 +56,7 @@ class DictStorageMemory[ID, StorageLayoutItem](DictStorageProtocol):
 
 
 class DictStorageFile[ID, StorageLayoutItem](DictStorageMemory):  # TODO: Codable protocol
-    """ID and StorageLayoutItem must be JSON serializable and supported by aiohomekit.hkjson"""
+    """ID and the encoded StorageLayoutItem must be JSON serializable and supported by aiohomekit.hkjson"""
 
     def __init__(self, location: pathlib.Path):
         """Create a new entity map store."""
@@ -71,7 +72,7 @@ class DictStorageFile[ID, StorageLayoutItem](DictStorageMemory):  # TODO: Codabl
         with open(location, encoding="utf-8") as fp:
             try:
                 file = fp.read()
-                self._storage_data = hkjson.loads(file)
+                self._storage_data = {id: self._decode(item) for id, item in hkjson.loads(file).items()}
                 # print('CLI | Loaded characteristics: ', self.storage_data)
             except hkjson.JSON_DECODE_EXCEPTIONS as e:
                 self._do_save()  # write a correct empty schema to replace the corrupted cache
@@ -95,4 +96,10 @@ class DictStorageFile[ID, StorageLayoutItem](DictStorageMemory):  # TODO: Codabl
 
     def _do_save(self):
         with open(self._location, mode="w", encoding="utf-8") as fp:
-            fp.write(hkjson.dumps(self._storage_data))
+            fp.write(hkjson.dumps({id: self._encode(item) for id, item in self._storage_data.items()}))
+
+    def _encode(self, item: StorageLayoutItem) -> Any:
+        return item
+
+    def _decode(self, raw: Any) -> StorageLayoutItem:
+        return raw
