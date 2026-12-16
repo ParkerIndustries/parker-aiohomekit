@@ -33,3 +33,9 @@ def test_loads_empty_document():
     """Test that empty document raises ValueError instead of lark error."""
     with pytest.raises(ValueError, match="Failed to parse JSON"):
         hkjson.loads("")
+
+
+def test_dump_bytes_is_compact_utf8():
+    assert hkjson.dump_bytes({"characteristics": [{"iid": 15, "aid": 2, "ev": True}], 1: "é"}) == (
+        b'{"characteristics":[{"iid":15,"aid":2,"ev":true}],"1":"\xc3\xa9"}'
+    )
