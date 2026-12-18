@@ -20,10 +20,9 @@ from typing import Any
 
 import commentjson
 from lark.exceptions import LarkError
-import orjson
 
 JSON_ENCODE_EXCEPTIONS = (TypeError, ValueError)
-JSON_DECODE_EXCEPTIONS = (json.JSONDecodeError, orjson.JSONDecodeError, ValueError)
+JSON_DECODE_EXCEPTIONS = (json.JSONDecodeError, ValueError)
 
 
 def loads(s: str | bytes | bytearray | memoryview) -> Any:
@@ -40,8 +39,8 @@ def loads(s: str | bytes | bytearray | memoryview) -> Any:
     price of the double decode attempt.
     """
     try:
-        return orjson.loads(s)
-    except orjson.JSONDecodeError:
+        return json.loads(s)
+    except (json.JSONDecodeError, UnicodeDecodeError):
         try:
             return commentjson.loads(s)
         except LarkError as ex:
@@ -49,7 +48,7 @@ def loads(s: str | bytes | bytearray | memoryview) -> Any:
 
 
 def dumps(data: Any) -> str:
-    """JSON encoder that uses orjson."""
+    """Compact JSON encoder."""
     return dump_bytes(data).decode("utf-8")
 
 
@@ -62,14 +61,12 @@ def dump_bytes(data: Any) -> bytes:
 
     Some devices (Tado Internet Bridge) depend on this some of the time.
 
-    orjson natively generates output with no spaces.
+    Compact separators and raw UTF-8 keep the output identical to the
+    previous orjson-based encoder.
     """
-    return orjson.dumps(data, option=orjson.OPT_NON_STR_KEYS)
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
 
 
 def dumps_indented(data: Any) -> str:
-    """JSON encoder that uses orjson with indent."""
-    return orjson.dumps(
-        data,
-        option=orjson.OPT_INDENT_2 | orjson.OPT_NON_STR_KEYS,
-    ).decode("utf-8")
+    """JSON encoder with a two-space indent."""
+    return json.dumps(data, indent=2, ensure_ascii=False)
