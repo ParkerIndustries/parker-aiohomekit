@@ -1,6 +1,6 @@
 [project]
 name = "parker-aiohomekit"
-version = "4.1.4"
+version = "4.1.5"
 description = "An asyncio HomeKit client"
 authors = [
     { name = "Mark Parker", email = "mark@parker-programs.com" }
