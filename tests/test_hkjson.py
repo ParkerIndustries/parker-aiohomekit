@@ -39,3 +39,10 @@ def test_dump_bytes_is_compact_utf8():
     assert hkjson.dump_bytes({"characteristics": [{"iid": 15, "aid": 2, "ev": True}], 1: "é"}) == (
         b'{"characteristics":[{"iid":15,"aid":2,"ev":true}],"1":"\xc3\xa9"}'
     )
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_dump_bytes_refuses_non_json_floats(value):
+    """NaN and infinity aren't JSON: an accessory would reject them, so they fail before anything is sent."""
+    with pytest.raises(ValueError):
+        hkjson.dump_bytes({"characteristics": [{"aid": 1, "iid": 9, "value": value}]})

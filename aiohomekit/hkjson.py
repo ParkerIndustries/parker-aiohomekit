@@ -64,7 +64,7 @@ def dump_bytes(data: Any) -> bytes:
     Compact separators and raw UTF-8 keep the output identical to the
     previous orjson-based encoder.
     """
-    return json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
 
 
 def dumps_indented(data: Any) -> str:
